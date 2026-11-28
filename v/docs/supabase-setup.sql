@@ -1,4 +1,4 @@
--- Aleia Docs tables are isolated under aleia_* names in the existing project.
+﻿-- Aleia Docs tables are isolated under aleia_* names in the existing project.
 -- Run in Supabase SQL Editor. Requires Supabase Auth; do not expose service_role keys.
 create extension if not exists pgcrypto;
 
@@ -47,6 +47,91 @@ create table if not exists public.aleia_activity (
   action text not null,
   created_at timestamptz not null default now()
 );
+
+create table if not exists public.aleia_invite_codes (
+  id uuid primary key default gen_random_uuid(),
+  code_hash text not null unique,
+  label text not null default '',
+  max_uses integer,
+  uses integer not null default 0,
+  enabled boolean not null default true,
+  created_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now(),
+  constraint aleia_invite_uses_valid check (uses >= 0 and (max_uses is null or max_uses > 0))
+);
+
+create table if not exists public.aleia_workspace_admins (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.aleia_allow_invited_auth_user()
+returns trigger language plpgsql security definer set search_path = public, extensions, auth as $$
+declare ok boolean; invite text;
+begin
+  invite := coalesce(new.raw_user_meta_data->>'invite_code','');
+  ok := public.aleia_consume_invite(invite);
+  if not ok then raise exception 'A valid Aleia Docs invitation code is required.'; end if;
+  return new;
+end;
+$$;
+drop trigger if exists aleia_require_invite_for_signup on auth.users;
+create trigger aleia_require_invite_for_signup before insert on auth.users
+for each row execute function public.aleia_allow_invited_auth_user();
+
+create or replace function public.aleia_promote_workspace_admin(admin_email text)
+returns boolean language plpgsql security definer set search_path = public, auth as $$
+declare target_id uuid;
+begin
+  if lower(trim(admin_email)) not in ('distance@mail.com','bricecrandall88@gmail.com') then
+    raise exception 'This email is not allowed to be an Aleia Docs admin.';
+  end if;
+  select id into target_id from auth.users where lower(email)=lower(trim(admin_email));
+  if target_id is null then raise exception 'Create and confirm this email account before promoting it.'; end if;
+  insert into public.aleia_workspace_admins(user_id) values(target_id) on conflict do nothing;
+  return true;
+end;
+$$;
+revoke all on function public.aleia_promote_workspace_admin(text) from public, anon, authenticated;
+grant execute on function public.aleia_promote_workspace_admin(text) to service_role;
+
+alter table public.aleia_invite_codes enable row level security;
+alter table public.aleia_workspace_admins enable row level security;
+
+create or replace function public.aleia_consume_invite(input_code text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare claimed_id uuid;
+begin
+  update public.aleia_invite_codes
+     set uses = uses + 1
+   where code_hash = encode(digest(upper(trim(input_code)), 'sha256'), 'hex')
+     and enabled
+     and (max_uses is null or uses < max_uses)
+   returning id into claimed_id;
+  return claimed_id is not null;
+end;
+$$;
+
+revoke all on function public.aleia_consume_invite(text) from public, anon, authenticated;
+grant execute on function public.aleia_consume_invite(text) to service_role;
+
+drop policy if exists "Aleia admins read invite codes" on public.aleia_invite_codes;
+create policy "Aleia admins read invite codes" on public.aleia_invite_codes
+  for select to authenticated using (exists(select 1 from public.aleia_workspace_admins a where a.user_id = auth.uid()));
+drop policy if exists "Aleia admins manage invite codes" on public.aleia_invite_codes;
+create policy "Aleia admins manage invite codes" on public.aleia_invite_codes
+  for all to authenticated
+  using (exists(select 1 from public.aleia_workspace_admins a where a.user_id = auth.uid()))
+  with check (exists(select 1 from public.aleia_workspace_admins a where a.user_id = auth.uid()) and created_by = auth.uid());
+alter table public.aleia_workspace_admins enable row level security;
+
+drop policy if exists "Aleia admins read admin list" on public.aleia_workspace_admins;
+create policy "Aleia admins read admin list" on public.aleia_workspace_admins
+  for select to authenticated using (user_id = auth.uid());
 
 create index if not exists aleia_documents_department_updated_idx
   on public.aleia_documents(department_id, updated_at desc);
@@ -123,3 +208,5 @@ create policy "Aleia staff update files" on storage.objects for update to authen
 drop policy if exists "Aleia staff delete files" on storage.objects;
 create policy "Aleia staff delete files" on storage.objects for delete to authenticated
   using (bucket_id = 'aleia-docs');
+
+

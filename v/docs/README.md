@@ -1,18 +1,31 @@
 ﻿# Aleia Docs setup
 
-Aleia Docs is published at `/v/docs/` and uses isolated `aleia_*` tables in the existing Supabase project.
+## Database and first administrator
 
-## Supabase
+1. Run `supabase-setup.sql` in Supabase SQL Editor. It only creates Aleia-prefixed objects.
+2. Create the first invite with a private code of your choice using SQL Editor (replace the sample code):
 
-1. Run `supabase-setup.sql` from the Supabase SQL Editor. It creates the Aleia tables and private `aleia-docs` image bucket without altering the other app's tables. Re-running it refreshes the Aleia policies.
-2. Enable Email/password under Authentication providers, disable email confirmation for an invite-only staff test if desired, and allow `https://villin.lol/v/docs/` in URL Configuration.
-3. `app-config.js` contains only the browser-safe project URL and publishable key. Never put a service-role/secret key in this folder.
-4. Staff create accounts using the site login. They need a valid staff account and select their display name and department on sign-in.
+```sql
+insert into public.aleia_invite_codes(code_hash,label,max_uses,created_by)
+values (encode(digest(upper('REPLACE-WITH-YOUR-PRIVATE-CODE'), 'sha256'), 'hex'),
+        'Initial admin signup', 1, null);
+```
+
+This requires that `Distance@mail.com` already has a Supabase Auth account. If it does not, create a temporary invite through Supabase Auth Admin/API for this account, or ask me to help with the bootstrap once the account exists. Do not share service-role keys.
+
+3. Create/confirm the `Distance@mail.com` account from Aleia Docs using that invite code. Then in SQL Editor run:
+
+```sql
+select public.aleia_promote_workspace_admin('Distance@mail.com');
+select public.aleia_promote_workspace_admin('bricecrandall88@gmail.com');
+```
+
+Only those two email addresses can be promoted. The second address must have a confirmed account first. The function is not callable from the browser.
+4. Both admins can now generate one-use or multi-use invitation codes in Settings. Codes are only displayed once; share them privately with staff.
+5. Enable Email/password under Auth providers and allow `https://villin.lol/v/docs/` in Supabase URL Configuration.
 
 ## Notes
 
-Documents, departments, passage links, and inserted images are stored in the Aleia tables/private bucket. Sign-in sessions persist in the browser. Realtime notifies other open clients when a document changes; simultaneous edits are last-save-wins and are not character-by-character collaboration yet. Existing content saved in localStorage on a device is imported only when the cloud has no documents. The old `PVP` gate is not used for Supabase sign-in.
+New accounts require a valid invite code in the signup form; a database trigger also enforces this against direct API signups. Sessions persist in the browser. Documents and passage links sync through Aleia tables; images use the private `aleia-docs` bucket. Realtime refreshes other open clients, but concurrent edits are last-save-wins, not character-by-character collaboration. Never put a service-role key in this repository.
 
-## Hosting
 
-The existing Cloudflare Pages project controls deployment. The files are in `/v/docs/`; deploying the repository's updated `main` branch publishes the change.
