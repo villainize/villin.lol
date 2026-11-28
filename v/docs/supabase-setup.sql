@@ -59,6 +59,7 @@ create table if not exists public.aleia_invite_codes (
   created_at timestamptz not null default now(),
   constraint aleia_invite_uses_valid check (uses >= 0 and (max_uses is null or max_uses > 0))
 );
+alter table public.aleia_invite_codes alter column created_by drop not null;
 
 create table if not exists public.aleia_workspace_admins (
   user_id uuid primary key references auth.users(id) on delete cascade,
