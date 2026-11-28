@@ -1,18 +1,18 @@
 ﻿# Aleia Docs setup
 
-Aleia Docs is published at `/v/docs/` and has its own isolated Supabase tables prefixed `aleia_`.
+Aleia Docs is published at `/v/docs/` and uses isolated `aleia_*` tables in the existing Supabase project.
 
 ## Supabase
 
-1. Open the Supabase project SQL Editor.
-2. Review and run `supabase-setup.sql`. It only creates `aleia_*` tables and the private `aleia-docs` image bucket; it does not modify the other app's tables.
-3. In Authentication settings, enable the sign-in method you want (email/password is simplest) and add `https://villin.lol/v/docs/` to the allowed redirect URLs.
-4. `app-config.js` contains the browser-safe project URL and publishable key. Never place a service-role/secret key in this folder or GitHub.
+1. Run `supabase-setup.sql` from the Supabase SQL Editor. It creates the Aleia tables and private `aleia-docs` image bucket without altering the other app's tables. Re-running it refreshes the Aleia policies.
+2. Enable Email/password under Authentication providers, disable email confirmation for an invite-only staff test if desired, and allow `https://villin.lol/v/docs/` in URL Configuration.
+3. `app-config.js` contains only the browser-safe project URL and publishable key. Never put a service-role/secret key in this folder.
+4. Staff create accounts using the site login. They need a valid staff account and select their display name and department on sign-in.
 
-## Current limitation
+## Notes
 
-The current UI is still a local-storage prototype. Running the SQL does not make documents shared yet. The app must be updated to use Supabase Auth, the `aleia_*` tables, Realtime, and Storage before staff data is actually synced across browsers. Its current `PVP` gate is a prototype convenience and must not be treated as secure authentication.
+Documents, departments, passage links, and inserted images are stored in the Aleia tables/private bucket. Sign-in sessions persist in the browser. Realtime notifies other open clients when a document changes; simultaneous edits are last-save-wins and are not character-by-character collaboration yet. Existing content saved in localStorage on a device is imported only when the cloud has no documents. The old `PVP` gate is not used for Supabase sign-in.
 
 ## Hosting
 
-The repository's existing GitHub Pages/Cloudflare configuration controls deployment. The Aleia Docs files are self-contained in this folder; configure the existing Cloudflare Pages project to deploy the repository's current root/build setup. No new Cloudflare project or database is created by this folder.
+The existing Cloudflare Pages project controls deployment. The files are in `/v/docs/`; deploying the repository's updated `main` branch publishes the change.
