@@ -13,9 +13,11 @@ let docs=JSON.parse(localStorage.getItem('guildnote-docs')||'null')||starterDocs
 let activeDoc=null, mode='recent', links=JSON.parse(localStorage.getItem('guildnote-links')||'[]'), hiddenPaths=false, connectMode=false, chosen=[], selectedColor='#7c5cf2', currentView='all';
 let threadsCollapsed=localStorage.getItem('aleia-threads-collapsed')==='1', savedImageRange=null;
 let internalClipboard=null,lastClickedImage=null,savedSectionRange=null;
-let departments=JSON.parse(localStorage.getItem('guildnote-departments')||'null')||Array.from({length:7},(_,i)=>`Test ${i+1}`);
+const defaultDepartments=['Leads','QA','Community facing/bfrevived website','PvP','Frontier Hunter','Unlocked','Progression'];
+let departments=JSON.parse(localStorage.getItem('guildnote-departments')||'null')||defaultDepartments;
 let enabledDepartments=new Set(JSON.parse(localStorage.getItem('guildnote-enabled-departments')||JSON.stringify(departments)));
 let selectedDepartment=getCookie('guildnote_department');
+if(departments.length===7&&departments.every((name,i)=>name===`Test ${i+1}`)){departments=[...defaultDepartments];enabledDepartments=new Set(defaultDepartments);docs.forEach(doc=>{if(/^Test [1-7]$/.test(doc.department||'')){doc.department=defaultDepartments[0];doc.section=defaultDepartments[0]}});if(/^Test [1-7]$/.test(selectedDepartment||'')){selectedDepartment=defaultDepartments[0];setCookie('guildnote_department',selectedDepartment)}localStorage.setItem('guildnote-departments',JSON.stringify(departments));localStorage.setItem('guildnote-enabled-departments',JSON.stringify([...enabledDepartments]))}
 let showAllDepartments=getCookie('aleia_show_all')==='1';
 const theme=JSON.parse(localStorage.getItem('aleia_theme')||'{}');
 docs.forEach(d=>{if(!d.department)d.department=d.section==='World & lore'?departments[0]:d.section==='Production'?departments[2]:departments[1]||departments[0]});

@@ -188,9 +188,25 @@ drop policy if exists "Aleia signed in activity create" on public.aleia_activity
 create policy "Aleia signed in activity create" on public.aleia_activity
   for insert to authenticated with check (auth.uid() = user_id);
 
-insert into public.aleia_departments(name) values
-  ('Test 1'),('Test 2'),('Test 3'),('Test 4'),('Test 5'),('Test 6'),('Test 7')
-on conflict (name) do nothing;
+-- Replace the sample divisions while preserving existing document assignments.
+do $$
+declare old_name text; new_name text; old_id uuid; new_id uuid; n integer;
+begin
+  for n in 1..7 loop
+    old_name := 'Test ' || n;
+    new_name := (array['Leads','QA','Community facing/bfrevived website','PvP','Frontier Hunter','Unlocked','Progression'])[n];
+    select id into old_id from public.aleia_departments where name=old_name;
+    select id into new_id from public.aleia_departments where name=new_name;
+    if old_id is not null and new_id is null then
+      update public.aleia_departments set name=new_name, enabled=true where id=old_id;
+    elsif old_id is not null and new_id is not null then
+      update public.aleia_documents set department_id=new_id where department_id=old_id;
+      delete from public.aleia_departments where id=old_id;
+    else
+      insert into public.aleia_departments(name,enabled) values(new_name,true) on conflict(name) do nothing;
+    end if;
+  end loop;
+end $$;
 
 -- Images use a dedicated private bucket. Add policies for signed-in staff only.
 insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
