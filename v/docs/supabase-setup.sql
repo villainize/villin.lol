@@ -68,11 +68,25 @@ create table if not exists public.aleia_workspace_admins (
 
 create or replace function public.aleia_allow_invited_auth_user()
 returns trigger language plpgsql security definer set search_path = public, extensions, auth as $$
-declare ok boolean; invite text;
+declare invite text; claimed_id uuid;
 begin
-  invite := coalesce(new.raw_user_meta_data->>'invite_code','');
-  ok := public.aleia_consume_invite(invite);
-  if not ok then raise exception 'A valid Aleia Docs invitation code is required.'; end if;
+  invite := upper(trim(coalesce(new.raw_user_meta_data->>'invite_code','')));
+  if invite = '' then
+    raise exception 'A valid Aleia Docs invitation code is required.';
+  end if;
+
+  -- Consume the code in this trigger's transaction so the account insert and
+  -- one-time-use accounting succeed or fail together without a nested RPC.
+  update public.aleia_invite_codes
+     set uses = uses + 1
+   where code_hash = encode(digest(invite, 'sha256'), 'hex')
+     and enabled
+     and (max_uses is null or uses < max_uses)
+  returning id into claimed_id;
+
+  if claimed_id is null then
+    raise exception 'A valid Aleia Docs invitation code is required.';
+  end if;
   return new;
 end;
 $$;
