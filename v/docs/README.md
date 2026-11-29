@@ -23,9 +23,10 @@ select public.aleia_promote_workspace_admin('bricecrandall88@gmail.com');
 Only those two email addresses can be promoted. The second address must have a confirmed account first. The function is not callable from the browser.
 4. Both admins can now generate one-use or multi-use invitation codes in Settings. Codes are only displayed once; share them privately with staff.
 5. Enable Email/password under Auth providers and allow `https://villin.lol/v/docs/` in Supabase URL Configuration.
+6. For a fresh Aleia Docs database, the setup SQL includes the tables and Realtime policies needed by the collaborative editor. If the base setup has already been run, run `supabase-collaboration-migration.sql` once instead.
 
 ## Notes
 
-New accounts require a valid invite code in the signup form; a database trigger also enforces this against direct API signups. Sessions persist in the browser. Documents and passage links sync through Aleia tables; images use the private `aleia-docs` bucket. Realtime refreshes other open clients, but concurrent edits are last-save-wins, not character-by-character collaboration. Never put a service-role key in this repository.
+New accounts require a valid invite code in the signup form; a database trigger also enforces this against direct API signups. Sessions persist in the browser. Documents and passage links sync through Aleia tables; images use the private `aleia-docs` bucket. Documents save shortly after typing stops and refresh from the database periodically. Saves merge changed text blocks so separate paragraphs can be edited without replacing the whole document. Refreshing an open document keeps its document link. Never put a service-role key in this repository.
 
 
