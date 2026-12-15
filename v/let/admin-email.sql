@@ -121,4 +121,29 @@ on public.admin_message_replies for update to authenticated
 using (recipient_id = auth.uid())
 with check (recipient_id = auth.uid());
 
+create or replace function public.edit_admin_message_reply(reply_id uuid, new_subject text, new_body text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null or lower(trim(auth.jwt() ->> 'email')) is distinct from 'distance@mail.com'
+    or not public.is_letter_admin() then
+    raise exception 'Admin access required.';
+  end if;
+  if new_subject is null or length(trim(new_subject)) not between 1 and 160
+    or new_body is null or length(trim(new_body)) not between 1 and 10000 then
+    raise exception 'Enter a subject and reply within the allowed lengths.';
+  end if;
+  update public.admin_message_replies
+  set subject = trim(new_subject), body = trim(new_body), read_at = null
+  where id = reply_id;
+  if not found then raise exception 'Reply not found.'; end if;
+end;
+$$;
+
+revoke all on function public.edit_admin_message_reply(uuid, text, text) from public, anon;
+grant execute on function public.edit_admin_message_reply(uuid, text, text) to authenticated;
+
 notify pgrst, 'reload schema';
