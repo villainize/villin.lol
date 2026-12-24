@@ -8,6 +8,10 @@ function formatDate(value) {
   if (!value) return 'No update recorded yet';
   return `Updated ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))}`;
 }
+function formatShortDate(value) {
+  if (!value) return 'Not available';
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+}
 function renderList(target, codes, expired = false) {
   target.innerHTML = codes.length ? codes.map(code => `<div class="code-row"><code>${esc(code)}</code>${expired ? '' : `<button class="copy" data-code="${esc(code)}">Copy</button>`}</div>`).join('') : '<div class="empty">No codes in this list right now.</div>';
 }
@@ -22,6 +26,10 @@ function render() {
   $('#checkedText').textContent = formatDate(data.updatedAt);
   $('#statusText').textContent = data.error ? 'Game8 update had an issue' : `${source[currentGame].name} codes are up to date`;
   $('.status-dot').classList.toggle('error', Boolean(data.error));
+  $('#genshinUpdated').textContent = formatShortDate(allData.genshin?.updatedAt);
+  $('#wuwaUpdated').textContent = formatShortDate(allData.wuwa?.updatedAt);
+  const refreshTimes = [allData.genshin?.updatedAt, allData.wuwa?.updatedAt].filter(Boolean).map(value => new Date(value).getTime());
+  $('#refreshStatus').textContent = refreshTimes.length ? `Last refreshed ${formatShortDate(new Date(Math.min(...refreshTimes)).toISOString())}` : 'No refresh recorded yet';
   $$('.game-tab').forEach(button => button.classList.toggle('active', button.dataset.game === currentGame));
 }
 function $$(selector) { return [...document.querySelectorAll(selector)]; }
