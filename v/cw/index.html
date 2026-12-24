@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131c">
+  <title>Code Watch · Genshin Impact & Wuthering Waves</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="../../"><span class="brand-mark">CW</span><span><strong>Code Watch</strong><small>Game gift codes</small></span></a>
+      <span class="updated" id="updatedLabel">Loading latest data…</span>
+    </header>
+
+    <section class="hero">
+      <div><p class="eyebrow">DAILY GAME8 TRACKER</p><h1>Redeem the good stuff<br><em>before it expires.</em></h1><p class="lede">Current and past gift codes for Genshin Impact and Wuthering Waves, kept fresh automatically.</p></div>
+      <div class="hero-mark" aria-hidden="true"><span>✦</span><span>✧</span><span>·</span></div>
+    </section>
+
+    <nav class="game-tabs" aria-label="Choose a game">
+      <button class="game-tab active" data-game="genshin"><span class="game-icon genshin-icon">GI</span><span><b>Genshin Impact</b><small>Redeem codes</small></span></button>
+      <button class="game-tab" data-game="wuwa"><span class="game-icon wuwa-icon">W</span><span><b>Wuthering Waves</b><small>Redeem codes</small></span></button>
+    </nav>
+
+    <section class="status-row"><div class="status-card"><span class="status-dot"></span><div><strong id="statusText">Loading latest codes…</strong><small id="checkedText">Connecting to Game8</small></div></div><div class="stat"><span id="activeCount">0</span><small>active codes</small></div><div class="stat muted"><span id="expiredCount">0</span><small>expired codes</small></div></section>
+
+    <section class="content-grid">
+      <article class="panel active-panel"><div class="panel-head"><div><p class="eyebrow">USE THESE NOW</p><h2>Active codes</h2></div><span class="pill green">WORKING</span></div><div id="activeList" class="code-list"><div class="empty">Loading codes…</div></div></article>
+      <article class="panel expired-panel"><div class="panel-head"><div><p class="eyebrow">HISTORY</p><h2>Expired codes</h2></div><span class="pill gray">PAST</span></div><div id="expiredList" class="code-list"><div class="empty">Loading codes…</div></div></article>
+    </section>
+
+    <section class="how"><div><p class="eyebrow">AUTOMATIC UPDATES</p><h2>Fresh codes without the busywork.</h2></div><div class="steps"><div><b>01</b><span>GitHub checks both Game8 pages every day.</span></div><div><b>02</b><span>Only changed code data is committed to this site.</span></div><div><b>03</b><span>Opening this page loads the newest saved list.</span></div></div></section>
+    <footer><span>Sources: Game8 · Genshin Impact and Wuthering Waves</span><span>villin.lol/v/cw</span></footer>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>
