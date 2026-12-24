@@ -14,14 +14,15 @@ function decode(value) {
 function clean(value) { return decode(String(value || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim(); }
 function parseCodes(html) {
   const activeStart = html.search(/<h2[^>]*>\s*.*?(?:Active|Redeemable).*?Codes/i);
-  const pastStart = html.search(/<h2[^>]*>\s*(?:List of )?Past (?:Redeem|Promo).*?Codes/i);
+  const pastStart = html.search(/<h2[^>]*>\s*(?:List of )?Past (?:Redeem|Promo).*?Codes|<h2[^>]*>\s*Expired .*?Codes/i);
   const activeHtml = activeStart >= 0 ? html.slice(activeStart, pastStart > activeStart ? pastStart : undefined) : html;
   const pastHtml = pastStart >= 0 ? html.slice(pastStart) : '';
   const active = [...activeHtml.matchAll(/<input[^>]+class=['"][^'"]*clipboard[^'"]*['"][^>]+value=['"]([^'"]+)['"]/gi)].map(match => clean(match[1]).toUpperCase());
   const expired = [];
   for (const row of pastHtml.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)) {
     const bold = row[1].match(/<b[^>]*>([\s\S]*?)<\/b>/i);
-    const code = clean(bold?.[1]).toUpperCase();
+    const span = row[1].match(/<span[^>]*>([\s\S]*?)<\/span>/i);
+    const code = clean(bold?.[1] || span?.[1]).toUpperCase();
     if (code && /^[A-Z0-9][A-Z0-9_-]{2,}$/.test(code) && !expired.includes(code)) expired.push(code);
   }
   return { active: [...new Set(active)], expired };
